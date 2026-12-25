@@ -41,6 +41,13 @@ test('current archive validates with all real assets and PDF sizes', async () =>
   assert.deepEqual(result.errors, []);
 });
 
+test('a draft entry with placeholders left in it does not pass', async () => {
+  const archivePath = join(temporary, 'draft.json');
+  await writeFile(archivePath, JSON.stringify({ projects: [{ ...fixture(), summary: 'Replace with one sentence.' }] }));
+  const { errors } = await validateArchive({ rootDir: root, archivePath });
+  assert.deepEqual(errors, ['sample-map: fill in the details that still say “Replace with”.']);
+});
+
 test('the new-map template follows the contract after its asset placeholders are replaced', async () => {
   const template = JSON.parse(await readFile(new URL('../templates/gigamap.json', import.meta.url), 'utf8'));
   const assetValues = fixture();

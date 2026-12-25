@@ -8,6 +8,8 @@ output/
 input/
 sources/
 tests/
+docs/
+.venv/
 templates/
 dist/downloads/
 build/

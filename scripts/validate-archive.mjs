@@ -212,7 +212,13 @@ export async function validateArchive({ rootDir = defaultRoot, archivePath = res
   let data;
   try { data = JSON.parse(await readFile(archivePath, 'utf8')); }
   catch (error) { return { count: 0, errors: [`Cannot read archive JSON: ${error.message}`] }; }
-  return validateArchiveData(data, { rootDir });
+  const result = await validateArchiveData(data, { rootDir });
+  for (const project of data?.projects || []) {
+    if (/"replace[ -]with/i.test(JSON.stringify(project))) {
+      result.errors.push(`${project?.id}: fill in the details that still say “Replace with”.`);
+    }
+  }
+  return result;
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

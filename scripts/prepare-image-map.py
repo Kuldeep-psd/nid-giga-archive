@@ -24,7 +24,7 @@ image.load()
 source_width, source_height = image.size
 
 if args.mode == 'assets':
-    width = min(18000, source_width)
+    width = min(18000, source_width, max(1, round(18000 * source_width / source_height)))
     height = round(source_height * width / source_width)
     resized = image.resize((width, height), Image.Resampling.LANCZOS)
     image.close()
@@ -105,8 +105,9 @@ else:
         time.sleep(1)
     words = json.loads(Path(config['ocr']).read_text())['words']
     # A Unicode font allows copied OCR to retain punctuation and diacritics.
-    font_path = config.get('font','/System/Library/Fonts/Supplemental/Arial.ttf')
-    pdfmetrics.registerFont(TTFont('ArchiveOCR',font_path))
+    if words:
+        font_path = config.get('font','/System/Library/Fonts/Supplemental/Arial.ttf')
+        pdfmetrics.registerFont(TTFont('ArchiveOCR',font_path))
     included = 0
     for word in words:
         text = word['text'].strip()

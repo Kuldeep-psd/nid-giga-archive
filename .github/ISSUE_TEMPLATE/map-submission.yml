@@ -4,7 +4,7 @@ title: "Map submission: "
 body:
   - type: markdown
     attributes:
-      value: "Share an original file through a public download link. Please preserve the artwork and its credits. The submission form on the website will provide another route once available."
+      value: "Share an original file through a public download link. Please preserve the artwork and its credits."
   - type: input
     id: title
     attributes:

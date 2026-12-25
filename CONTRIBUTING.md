@@ -4,17 +4,17 @@ Thank you for helping keep the archive accurate, useful and easy to explore. Sma
 
 ## Choose a route
 
-**Have a map to share?** The About page will link to the Google Form once it is available. You can also open a [map submission issue](https://github.com/Kuldeep-psd/nid-giga-archive/issues/new?template=map-submission.yml). You do not need to prepare tiles or write code to submit a map. Share a public download link to the original file, its batch, and known contributor and guide credits.
+**Have a map to share?** Open a [map submission](https://github.com/Kuldeep-psd/nid-giga-archive/issues/new?template=map-submission.yml) with a public link to the original file, its batch, and the names printed on it. You don't need to write code or prepare anything.
 
-**Found an error?** Use the [correction form](https://github.com/Kuldeep-psd/nid-giga-archive/issues/new?template=correction.yml) for content or the [bug report](https://github.com/Kuldeep-psd/nid-giga-archive/issues/new?template=bug-report.yml) for website behaviour. Include the affected map or URL and enough detail to reproduce or verify the issue.
+**Found an error?** Use the [correction form](https://github.com/Kuldeep-psd/nid-giga-archive/issues/new?template=correction.yml) for content, or the [bug report](https://github.com/Kuldeep-psd/nid-giga-archive/issues/new?template=bug-report.yml) for the website. Say which map or page it is.
 
-**Want to change the code?** Fork the repository, make a focused branch, run the checks below, and open a pull request explaining the user-facing change. Add a screenshot for visible changes and mention the browsers and viewport sizes checked. Never commit credentials, private contact details, local absolute paths or temporary files.
+**Want to change the code, or add a map yourself?** Fork the repository, make a branch, run the checks below and open a pull request that says what changes for visitors. Add a screenshot if it changes how something looks. Never commit passwords, private contact details, paths from your own computer or temporary files.
 
-Public issues and pull requests are visible to everyone. For a rights or privacy concern that should not be posted publicly, email [ks00347@gmail.com](mailto:ks00347@gmail.com).
+Issues and pull requests are public. For a rights or privacy concern, email [ks00347@gmail.com](mailto:ks00347@gmail.com) instead.
 
 ## Development
 
-Use Node.js 22 LTS, version 22.22.2 or later.
+Use Node.js 24 LTS.
 
 ```sh
 npm ci
@@ -51,59 +51,54 @@ Use shared CSS and theme tokens. Preserve the artwork’s proportions and colour
 
 Collections scroll with the native document. Keep search and navigation pinned, the collection heading visually hidden, and the tile/list toggle beside the filters. Do not forward wheel events to a nested results panel or switch the frame between pinned and static positioning while scrolling or resizing. Short viewports may scroll inside the search panel while the frame stays stable.
 
-## Add a catalog entry
+## Add a map
 
-1. Confirm the title, batch, credits and subject from the supplied artwork or contributor. Do not infer a batch from a file’s modification date. Do not invent a department, duration, team member or guide.
-2. Copy `templates/gigamap.json` into the `projects` array in `dist/data/archive.json`. Replace every placeholder. Use a unique lowercase hyphenated `id` and a concise subject-focused summary and description.
-3. Add `overview.webp`, a DZI manifest and the corresponding tile directory under `dist/assets/<id>/`. Keep the full composition in previews, including portrait maps. Set catalog `width` and `height` to the viewer image dimensions, which may differ from the original file.
-4. Add descriptive `imageAlt`, broad `domains`, specific `topics` and useful card `tags`. Add research `methods` only when known. Filter menus derive from these records automatically.
-5. Add verified `contributors` and `guides` arrays when known. Team count derives from contributors. An optional `teamSize` must agree with named contributors when both are supplied. Retain the spelling printed on the artwork unless a credited person confirms a correction.
-6. Define optional `regions` for meaningful section jumps. Both axes are normalized by image width, as required by OpenSeadragon. Region IDs are unique slugs; `whole` is reserved. Use `regions: []` when no sections are needed.
-7. Keep the download path `/downloads/<id>.pdf`, record its exact `downloadBytes`, and register the released PDF in `dist/data/downloads.json`. See the asset workflow below. Add reviewed provenance with source filename, file hashes and any credit corrections; omit local filesystem paths.
-8. Run the checks and inspect the map on desktop and phone. Confirm preview, zoom, section jumps, credits, batch navigation, filters, search and download.
+You need the original PDF, or a full-size PNG or JPEG, and Python 3.11 or later.
 
-`ocrText` is optional. Keep raw OCR separate from verified titles, credits and descriptors. It improves discovery but is not evidence that a name is correct. No text recognition happens during a visitor’s search.
+1. **Read the map.** Note the title, batch, contributors and guides exactly as printed. Leave out anything you can't confirm. Don't guess a batch from the file's date.
+2. **Install the tools**, once:
 
-## Original files and release assets
+   ```sh
+   npm install
+   python3 -m venv .venv
+   .venv/bin/pip install -r scripts/requirements.txt
+   ```
 
-Do not commit large original PDFs to Git or replace an existing source PDF with a compressed version. The repository stores the website, previews, tiles and metadata; [GitHub Releases](https://github.com/Kuldeep-psd/nid-giga-archive/releases) distribute the PDFs. Download metadata binds each map to its public release URL, byte size and SHA-256 hash. Builds can validate the published manifest without downloading every original.
+3. **Prepare the map:**
 
-For a new map, supply the original PDF through a public file link in the pull request or submission issue. A maintainer uploads it to the `archive-assets-v1` release and completes the manifest entry before merging:
+   ```sh
+   .venv/bin/python scripts/add-map.py "The map.pdf" --id the-map --title "The map" --batch 2026
+   ```
 
-```json
-{
-  "path": "/downloads/example-map.pdf",
-  "url": "https://github.com/Kuldeep-psd/nid-giga-archive/releases/download/archive-assets-v1/example-map.pdf",
-  "bytes": 123456,
-  "sha256": "replace-with-the-original-file-sha256"
-}
-```
+   This makes the preview, the zoom tiles and the download, and adds a draft entry at the end of `dist/data/archive.json`. The `--id` becomes the page's address.
+4. **Fill in the entry.** Replace every line that says "Replace with", then add the names:
 
-Append the entry to the manifest’s `assets` array. The values above are illustrative; record the file’s exact byte count and 64-character SHA-256. To calculate them and upload an asset with the GitHub CLI:
+   ```json
+   "contributors": ["First Name", "Second Name"],
+   "guides": ["Guide Name"],
+   ```
 
-```sh
-node -e "const fs = require('node:fs'); const crypto = require('node:crypto'); const data = fs.readFileSync(process.argv[1]); console.log({bytes: data.length, sha256: crypto.createHash('sha256').update(data).digest('hex')});" dist/downloads/example-map.pdf
-gh release upload archive-assets-v1 dist/downloads/example-map.pdf --repo Kuldeep-psd/nid-giga-archive
-```
+   `domains` is the broad area, `topics` are the specific subjects and `tags` are the short labels on the card. The filters pick them up by themselves. Add `methods` only if you know them.
+5. **Check it.** Run `npm run check`, then `npm run dev`. Look at the page on a computer and at phone width, and try zoom, search and the filters.
+6. **Open a pull request** with a public link to the original file. A maintainer uploads the PDF before merging, as described in [MAINTAINING.md](MAINTAINING.md).
 
-The upload requires repository write access. Verify the public download URL before merging. The local server uses a local original when present and otherwise redirects to the registered release URL. Vercel redirects `/downloads/:filename` to the same release, so asset filenames must match. If the release location changes, update the manifest and Vercel configuration together.
+To start again, delete the map's entries from `archive.json` and `downloads.json`, its folders in `dist/assets/` and `sources/`, and its PDF in `dist/downloads/`.
 
-Do not use temporary signed links or a service that requires a viewer to log in. Preserve published asset names and URLs so existing downloads keep working; corrections that change the artwork should use a new version and retain provenance.
+### Section shortcuts
 
-Only share artwork you are entitled to submit. Submitting a map does not change ownership or place it under the website’s MIT license. Keep printed credits and attribution intact. See [CONTENT_RIGHTS.md](CONTENT_RIGHTS.md).
+`regions` are optional jumps to parts of a map. Each has an `id`, a `title`, a `description` and `bounds`, written as `[x, y, width, height]`. All four are measured as fractions of the map's **width**, including the height. On a map twice as wide as it is tall, the bottom edge is at 0.5. The id `whole` is reserved. Leave `regions` as `[]` if none are needed.
 
-### Image-only originals
+### Original files
 
-Image submissions use the same viewer and downloadable PDF experience. Preserve the submitted PNG or JPEG and its hash. The preparation helper retains the aspect ratio and does not crop or recolour the artwork. It embeds original RGB JPEG bytes directly, or other image pixels losslessly, with invisible OCR text.
+Never commit the original PDFs or replace one with a compressed copy. They are kept in [GitHub Releases](https://github.com/Kuldeep-psd/nid-giga-archive/releases), and `dist/data/downloads.json` records each file's address, size and SHA-256 hash. `add-map.py` fills this in. Keep published filenames as they are, so old links go on working. If the artwork itself changes, add it under a new name.
 
-`scripts/prepare-image-map.py` requires Python 3.11 or later, Pillow and ReportLab. Its config contains `source`, `assets`, `manifest`, `title`, `contributors`, `batch`, `pdf`, `download` and `ocr` paths. Start from a `config.example.json` in `sources/image-import/` and use a local ignored `config.json` for machine-specific paths. `assets` mode generates the preview and Deep Zoom tiles; `pdf` mode prepares the download.
+Only share artwork you are entitled to submit. Submitting a map does not change who owns it or place it under the website's MIT license. See [CONTENT_RIGHTS.md](CONTENT_RIGHTS.md).
 
-```sh
-python3 scripts/prepare-image-map.py assets path/to/local-config.json
-python3 scripts/prepare-image-map.py pdf path/to/local-config.json
-```
+### Searchable text for image maps
 
-The included OCR helper uses Apple Vision locally on macOS. Compile and run it before PDF mode, following the commands at the top of `scripts/ocr-image.swift`. On another platform, provide OCR JSON in the same original-image coordinate format and set the config’s `font` to a local Unicode TrueType font. Inspect all visible credits manually; OCR output is best effort.
+`add-map.py` turns a PNG or JPEG into a PDF without losing quality, but its text can't be searched. That is fine for most maps.
+
+To add searchable text, use `scripts/prepare-image-map.py` in `pdf` mode with a file of recognised words. Start from a `config.example.json` in `sources/image-import/` and save yours as `config.json`, which Git ignores. On a Mac, `scripts/ocr-image.swift` makes the words file; the commands are at the top of it. On other systems, use the same format and set `font` to a TrueType font on your computer. Do this before the PDF is published, then update its size and hash. Recognised text is never proof of how a name is spelled.
 
 ## Review expectations
 
